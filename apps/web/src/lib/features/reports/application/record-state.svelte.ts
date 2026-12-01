@@ -108,6 +108,7 @@ export class RecordFormState {
   private edited = new SvelteSet<string>();
   /** Fields that have held content at least once, so clearing them is an edit. */
   private filled = new SvelteSet<string>();
+  private changed = $state(false);
   readonly mode: 'create' | 'edit';
   /** One key per form, so a retried save replays instead of minting a second AR No. */
   private readonly createKey = crypto.randomUUID();
@@ -130,6 +131,10 @@ export class RecordFormState {
 
   get summaryVisible(): boolean {
     return this.attempted.has(this.step) && hasErrors(this.errors);
+  }
+
+  get dirty(): boolean {
+    return this.changed && !this.created;
   }
 
   async boot(): Promise<void> {
@@ -228,6 +233,7 @@ export class RecordFormState {
 
   patchForm(patch: Partial<WizardForm>): void {
     const before = this.form;
+    this.changed = true;
     this.form = { ...this.form, ...patch };
     this.markEdited(patch, before);
     this.errors = clearErrorsForPatch(this.errors, patch, this.form);
@@ -246,6 +252,7 @@ export class RecordFormState {
 
   patchPic(id: string, patch: Partial<WizardPic>): void {
     const before = this.form;
+    this.changed = true;
     this.form = {
       ...this.form,
       pics: this.form.pics.map((pic) => (pic.id === id ? { ...pic, ...patch } : pic)),
@@ -262,6 +269,7 @@ export class RecordFormState {
   /** The PIC count is read from the rows, so adding one increments it. */
   addPic(): void {
     const before = this.form;
+    this.changed = true;
     const pics = [...this.form.pics, newPic()];
     this.form = { ...this.form, pics, totalPic: String(pics.length) };
     this.recheckCount(before);
@@ -270,6 +278,7 @@ export class RecordFormState {
 
   removePic(id: string): void {
     const before = this.form;
+    this.changed = true;
     const pics = this.form.pics.filter((pic) => pic.id !== id);
     this.form = { ...this.form, pics, totalPic: String(pics.length) };
     for (const key of ['name', 'email', 'phone']) {

@@ -33,7 +33,8 @@ describe('WizardStepDetails location field', () => {
 
     const html = render(WizardStepDetails, { props: { state } }).body;
 
-    expect(html).toContain('Enter at least one location.');
+    expect(html).toContain('Required');
+    expect(html).toContain('is-required');
     expect(html).toContain('aria-invalid="true"');
   });
 });

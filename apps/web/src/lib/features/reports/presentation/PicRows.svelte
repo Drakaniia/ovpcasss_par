@@ -5,7 +5,7 @@
   import EditableSelect from '$lib/components/EditableSelect.svelte';
 
   import type { WizardPic } from '../application/record-form';
-  import type { FieldErrors } from '../application/record-validation';
+  import { isRequiredError, type FieldErrors } from '../application/record-validation';
 
   /**
    * Personnel-in-charge rows (spec §12.1 step 3). Only the name is required. The
@@ -31,19 +31,27 @@
     onremove: (id: string) => void;
   } = $props();
 
+  const nameCounts = $derived.by(() => {
+    const counts: Record<string, number> = {};
+    for (const entry of directory) {
+      counts[entry.name] = (counts[entry.name] ?? 0) + 1;
+    }
+    return counts;
+  });
+
   const nameOptions = $derived(
     directory.map((entry) => ({
-      value: entry.name,
-      label: entry.name,
+      value: entry.id,
+      label: (nameCounts[entry.name] ?? 0) > 1 ? `${entry.name} (${entry.email})` : entry.name,
     })),
   );
 
-  function selectPicName(picId: string, selectedName: string): void {
-    const match = directory.find((entry) => entry.name === selectedName);
+  function selectPicName(picId: string, selectedValue: string): void {
+    const match = directory.find((entry) => entry.id === selectedValue);
     if (match) {
       onpatch(picId, { name: match.name, email: match.email });
     } else {
-      onpatch(picId, { name: selectedName });
+      onpatch(picId, { name: selectedValue });
     }
   }
 
@@ -58,11 +66,13 @@
 
 <div class="pic-rows">
   {#each pics as pic, index (pic.id)}
+    {@const nameError = errorText(pic.id, 'name')}
+    {@const nameRequired = isRequiredError(nameError)}
     <fieldset class="pic-row">
       <legend>Person in charge {index + 1}</legend>
 
       <div class="pic-grid">
-        <div class="field" class:has-error={Boolean(errorText(pic.id, 'name'))}>
+        <div class="field" class:has-error={Boolean(nameError)} class:is-required={nameRequired}>
           <label class="field-label" for="pic-{pic.id}-name">
             <span>{label(index, 'Name')}<span class="required" aria-hidden="true"> *</span></span>
           </label>
@@ -75,8 +85,8 @@
               placeholder="Select or type full name"
               allowCustom
               {disabled}
-              invalid={Boolean(errorText(pic.id, 'name'))}
-              describedBy={errorText(pic.id, 'name') ? `pic-${pic.id}-name-error` : undefined}
+              invalid={Boolean(nameError)}
+              describedBy={nameError ? `pic-${pic.id}-name-error` : undefined}
               onchange={(value) => selectPicName(pic.id, value)}
             />
           {:else}
@@ -88,14 +98,16 @@
               autocomplete="off"
               placeholder="Full name"
               {disabled}
-              aria-invalid={errorText(pic.id, 'name') ? 'true' : undefined}
-              aria-describedby={errorText(pic.id, 'name') ? `pic-${pic.id}-name-error` : undefined}
+              aria-invalid={nameError ? 'true' : undefined}
+              aria-describedby={nameError ? `pic-${pic.id}-name-error` : undefined}
               value={pic.name}
               oninput={(event) => onpatch(pic.id, { name: event.currentTarget.value })}
             />
           {/if}
-          {#if errorText(pic.id, 'name')}
-            <p class="field-error" id="pic-{pic.id}-name-error">{errorText(pic.id, 'name')}</p>
+          {#if nameError}
+            <p class="field-error" class:is-required={nameRequired} id="pic-{pic.id}-name-error">
+              {nameRequired ? 'Required' : nameError}
+            </p>
           {/if}
         </div>
 

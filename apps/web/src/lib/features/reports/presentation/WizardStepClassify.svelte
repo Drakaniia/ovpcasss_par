@@ -22,7 +22,7 @@
   let { state: wizard }: { state: RecordFormState } = $props();
 
   const isAdmin = $derived(session.user?.role === 'ADMIN');
-  const canManage = $derived(isAdmin || session.user?.role === 'PERSONNEL');
+  const canManage = $derived(isAdmin);
 
   let pendingConfirm = $state<{
     title: string;
@@ -259,7 +259,6 @@
           class="input"
           type="text"
           maxlength="80"
-          placeholder="Optional tracking slip number"
           aria-invalid={invalid ? 'true' : undefined}
           aria-describedby={describedBy}
           value={wizard.form.trackingNumber}

@@ -16,6 +16,26 @@ import { WIZARD_STEPS, type WizardForm, type WizardStep } from './record-form';
 
 export type FieldErrors = Record<string, string>;
 
+const REQUIRED_MESSAGES = new Set([
+  'Select the activity type.',
+  'Select the classification.',
+  'Select the level.',
+  'Enter the title of the activity.',
+  'Enter the date.',
+  'Enter at least one location.',
+  'Enter the number of days.',
+  'Select at least one SDG.',
+  'Enter the total number of students.',
+  'Enter the total number of PIC.',
+  'Enter the name.',
+  'Add at least one person in charge.',
+]);
+
+/** Distinguishes missing required inputs from format/range errors. */
+export function isRequiredError(message: string | undefined): boolean {
+  return Boolean(message && REQUIRED_MESSAGES.has(message));
+}
+
 const PHONE_PATTERN = /^[0-9+()\-\s]+$/;
 
 const FIXED_LABELS: Record<string, string> = {

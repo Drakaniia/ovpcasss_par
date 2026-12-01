@@ -238,6 +238,16 @@
     border-color: var(--status-danger-fg);
   }
 
+  .field.is-required .input[aria-invalid='true'],
+  .field.is-required .select[aria-invalid='true'],
+  .field.is-required .textarea[aria-invalid='true'] {
+    border-color: var(--status-warning-border);
+  }
+
+  .field-error.is-required {
+    color: var(--status-warning-fg);
+  }
+
   .error-summary {
     background: var(--status-danger-bg);
     border: 1px solid var(--status-danger-fg);

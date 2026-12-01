@@ -2,6 +2,8 @@
   import { AlertCircle } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
 
+  import { isRequiredError } from '../application/record-validation';
+
   /**
    * Foundation §4.2 form field: label above, `*` for required, "Optional" spelled
    * out, error below with an alert icon (never colour alone). The control is a
@@ -31,9 +33,15 @@
   } = $props();
 
   const describedBy = $derived(error ? `${id}-error` : hint ? `${id}-hint` : undefined);
+  const requiredMissing = $derived(isRequiredError(error));
 </script>
 
-<div class="field" class:has-error={Boolean(error)} class:is-flagged={flagged}>
+<div
+  class="field"
+  class:has-error={Boolean(error)}
+  class:is-required={requiredMissing}
+  class:is-flagged={flagged}
+>
   <label class="field-label" for={id}>
     <span>
       {label}{#if required}<span class="required" aria-hidden="true"> *</span>{/if}
@@ -45,9 +53,9 @@
   {@render children({ describedBy, invalid: Boolean(error) })}
 
   {#if error}
-    <p class="field-error" id="{id}-error">
+    <p class="field-error" class:is-required={requiredMissing} id="{id}-error">
       <AlertCircle size={16} aria-hidden="true" />
-      <span>{error}</span>
+      <span>{requiredMissing ? 'Required' : error}</span>
     </p>
   {:else if hint}
     <p class="field-hint" id="{id}-hint">{hint}</p>

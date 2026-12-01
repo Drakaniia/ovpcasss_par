@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { ReportDetail } from '@par/shared';
   import { Check, Plus } from '@lucide/svelte';
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
+  import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
   import ErrorState from '$lib/components/ErrorState.svelte';
   import { loadSession } from '$lib/session/session.svelte';
   import { toast } from '$lib/toast/toast.svelte';
@@ -31,6 +32,14 @@
     }),
   );
   let signedOut = $state(false);
+  let leaveHref = $state<string | null>(null);
+  let leaving = false;
+
+  beforeNavigate((navigation) => {
+    if (leaving || !form.dirty || !navigation.to) return;
+    navigation.cancel();
+    leaveHref = navigation.to.url.href;
+  });
 
   async function boot(): Promise<void> {
     const account = await loadSession();
@@ -58,6 +67,7 @@
     if (!saved) return;
 
     if (mode === 'edit') {
+      leaving = true;
       toast.success('Record saved.');
       await goto(`/reports/${id}`);
     }
@@ -95,6 +105,12 @@
     if (id) document.getElementById(id)?.focus();
   }
 </script>
+
+<svelte:window
+  onbeforeunload={(event) => {
+    if (form.dirty && !leaving) event.preventDefault();
+  }}
+/>
 
 <svelte:head>
   <title>{mode === 'create' ? 'New record' : 'Edit record'} · OVPCASSS Paperless PAR</title>
@@ -181,6 +197,22 @@
     </p>
   {/if}
 {/if}
+
+<ConfirmDialog
+  open={Boolean(leaveHref)}
+  title="Leave without saving?"
+  description="You have unsaved changes in this form. Leaving now will discard them."
+  confirmLabel="Leave"
+  cancelLabel="Stay"
+  onconfirm={() => {
+    const href = leaveHref;
+    leaveHref = null;
+    if (!href) return;
+    leaving = true;
+    void goto(href);
+  }}
+  oncancel={() => (leaveHref = null)}
+/>
 
 <style>
   .confirmation {

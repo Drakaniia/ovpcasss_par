@@ -2,7 +2,12 @@ import type { ValidationIssue } from '@par/shared';
 import { describe, expect, it } from 'vitest';
 
 import { emptyWizardForm, type WizardForm } from './record-form';
-import { errorsFromIssues, validateField, validateStep } from './record-validation';
+import {
+  errorsFromIssues,
+  isRequiredError,
+  validateField,
+  validateStep,
+} from './record-validation';
 
 /**
  * Phase 10: a second person in charge is a second account, so two rows can
@@ -164,5 +169,12 @@ describe('errorsFromIssues', () => {
       errors: {},
       step: undefined,
     });
+  });
+
+  it('distinguishes missing required errors from format errors', () => {
+    expect(isRequiredError('Select the activity type.')).toBe(true);
+    expect(isRequiredError('Enter the name.')).toBe(true);
+    expect(isRequiredError('Enter a valid email address.')).toBe(false);
+    expect(isRequiredError(undefined)).toBe(false);
   });
 });

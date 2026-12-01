@@ -419,7 +419,7 @@
             <li class="empty">{emptyMessage}</li>
           {/if}
 
-          {#each rows as row, index (row.kind === 'option' ? row.value : row.kind)}
+          {#each rows as row, index (row.kind === 'option' ? `${index}:${row.value}` : row.kind)}
             <!-- The listbox owns the keys; a row click is the pointer shortcut for the same choice. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <li
@@ -604,6 +604,10 @@
   /* The field's error text is the announcement; the edge carries the same state. */
   .trigger[data-invalid='true'] {
     border-color: var(--status-danger-fg);
+  }
+
+  :global(.field.is-required) .trigger[data-invalid='true'] {
+    border-color: var(--status-warning-border);
   }
 
   .trigger:disabled {

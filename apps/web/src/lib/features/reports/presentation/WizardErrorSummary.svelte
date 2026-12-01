@@ -4,14 +4,15 @@
   import type { WizardForm } from '../application/record-form';
   import {
     domIdForField,
+    isRequiredError,
     labelFor,
     orderedErrors,
     type FieldErrors,
   } from '../application/record-validation';
 
   /**
-   * The advanced-attempt summary (bug phase 02 §3.4). It appears because the
-   * reporter tried to leave the step, never because a blur produced a message.
+   * The advanced-attempt summary (bug phase 02 §3.4). Missing required fields
+   * show a compact amber guide; format or range errors list the affected fields.
    */
   let {
     errors,
@@ -24,6 +25,8 @@
   } = $props();
 
   const fields = $derived(orderedErrors(errors, form));
+  const detailFields = $derived(fields.filter((field) => !isRequiredError(errors[field])));
+  const requiredOnly = $derived(fields.length > 0 && detailFields.length === 0);
 
   function focus(field: string): void {
     const id = domIdForField(field);
@@ -31,20 +34,28 @@
   }
 </script>
 
-<div class="summary" role="alert" tabindex="-1">
+<div class="summary" class:is-warning={requiredOnly} role="alert" tabindex="-1">
   <p class="summary-title">
     <AlertCircle size={16} aria-hidden="true" />
-    <span>Check the highlighted {fields.length === 1 ? 'field' : 'fields'}.</span>
+    <span>
+      {#if requiredOnly}
+        Complete the required fields below.
+      {:else}
+        Check the highlighted {detailFields.length === 1 ? 'field' : 'fields'}.
+      {/if}
+    </span>
   </p>
-  <ul>
-    {#each fields as field (field)}
-      <li>
-        <button class="link" type="button" onclick={() => focus(field)}>
-          {labelFor(field, form)}: {errors[field]}
-        </button>
-      </li>
-    {/each}
-  </ul>
+  {#if detailFields.length > 0}
+    <ul>
+      {#each detailFields as field (field)}
+        <li>
+          <button class="link" type="button" onclick={() => focus(field)}>
+            {labelFor(field, form)}: {errors[field]}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -55,6 +66,12 @@
     color: var(--status-danger-fg);
     margin-bottom: 16px;
     padding: 10px 14px;
+  }
+
+  .summary.is-warning {
+    background: var(--status-warning-bg);
+    border-color: var(--status-warning-border);
+    color: var(--status-warning-fg);
   }
 
   .summary-title {

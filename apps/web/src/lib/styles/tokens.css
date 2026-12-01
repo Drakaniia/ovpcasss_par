@@ -58,6 +58,9 @@
   --status-info-fg: #1d4ed8;
   --status-danger-bg: #fbeaea;
   --status-danger-fg: #9e2a2a;
+  --status-warning-bg: #fef3c7;
+  --status-warning-fg: #92400e;
+  --status-warning-border: #d97706;
   --status-gold-bg: #f6efdd;
   --status-gold-fg: #7a5a12;
   --status-success-bg: #e8f6ee;
