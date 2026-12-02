@@ -50,11 +50,27 @@ export const SHELL_WIDTH = 600;
  */
 export const EMAIL_LOGO_PATH = '/brand/ovpcasss-logo-email.png';
 
-/** Display size in CSS pixels; the asset is 360 × 120 for high-density screens. */
-export const EMAIL_LOGO_WIDTH = 180;
-export const EMAIL_LOGO_HEIGHT = 60;
+/** Public Worker copy used when the caller origin is loopback (local dev). */
+export const PUBLIC_EMAIL_LOGO_URL = `https://par.ovpcasss.workers.dev${EMAIL_LOGO_PATH}`;
 
-/** Absolute logo URL, or `undefined` when the app's origin is unknown. */
+/** Display size in CSS pixels; the 360 × 120 PNG keeps crisp legibility at 270 × 90. */
+export const EMAIL_LOGO_WIDTH = 270;
+export const EMAIL_LOGO_HEIGHT = 90;
+
+export const EMAIL_SYSTEM_LABEL = 'Paperless PAR System';
+
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+/** Absolute logo URL, falling back to the public Worker copy for loopback origins. */
 export function logoUrl(origin: string | undefined): string | undefined {
-  return origin ? `${origin}${EMAIL_LOGO_PATH}` : undefined;
+  if (!origin) return undefined;
+  const clean = origin.replace(/\/+$/, '');
+  return isLoopbackOrigin(clean) ? PUBLIC_EMAIL_LOGO_URL : `${clean}${EMAIL_LOGO_PATH}`;
 }

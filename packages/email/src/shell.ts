@@ -2,6 +2,7 @@ import {
   EMAIL_LOGO_HEIGHT,
   EMAIL_LOGO_WIDTH,
   EMAIL_SUBJECT_TAG,
+  EMAIL_SYSTEM_LABEL,
   OFFICE_NAME,
   OFFICE_SHORT_NAME,
   REPLY_NOTICE,
@@ -136,27 +137,25 @@ function actionHtml(action: ShellAction): string {
 }
 
 function headerHtml(logoUrl: string | undefined): string {
-  const mark = logoUrl
-    ? `<td style="width:1%;background:${SHELL_COLORS.page};padding:14px 12px;vertical-align:middle;">` +
+  if (logoUrl) {
+    // The logo already carries OVPCASSS and the full office name, so the slim
+    // navy bar beneath it only identifies the system without repeating them.
+    return (
+      `<tr><td style="background:${SHELL_COLORS.page};padding:18px 24px 14px;">` +
       `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(OFFICE_SHORT_NAME)}" ` +
       `width="${EMAIL_LOGO_WIDTH}" height="${EMAIL_LOGO_HEIGHT}" ` +
-      `style="display:block;border:0;width:${EMAIL_LOGO_WIDTH}px;max-width:100%;height:auto;">` +
-      `</td>`
-    : '';
-
-  // The logo spells OVPCASSS itself, so its presence drops the repeated wordmark.
-  const wordmark = logoUrl
-    ? ''
-    : `<div style="font:600 12px/16px ${FONT};color:#ffffff;letter-spacing:2px;">${escapeHtml(OFFICE_SHORT_NAME)}</div>`;
+      `style="display:block;border:0;width:${EMAIL_LOGO_WIDTH}px;max-width:100%;height:auto;color:${SHELL_COLORS.navy};font:600 14px/20px ${FONT};">` +
+      `</td></tr>` +
+      `<tr><td style="background:${SHELL_COLORS.navy};padding:8px 24px;">` +
+      `<div style="font:600 12px/16px ${FONT};color:#ffffff;letter-spacing:0.6px;">${escapeHtml(EMAIL_SYSTEM_LABEL)}</div>` +
+      `</td></tr>`
+    );
+  }
 
   return (
-    `<tr><td style="background:${SHELL_COLORS.navy};padding:0;">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">` +
-    `<tr>${mark}` +
-    `<td style="padding:16px 24px;vertical-align:middle;">` +
-    wordmark +
-    `<div style="font:400 13px/18px ${FONT};color:#ffffff;${logoUrl ? '' : 'padding-top:4px;'}">${escapeHtml(OFFICE_NAME)}</div>` +
-    `</td></tr></table>` +
+    `<tr><td style="background:${SHELL_COLORS.navy};padding:16px 24px;">` +
+    `<div style="font:600 12px/16px ${FONT};color:#ffffff;letter-spacing:2px;">${escapeHtml(OFFICE_SHORT_NAME)}</div>` +
+    `<div style="font:400 13px/18px ${FONT};color:#ffffff;padding-top:4px;">${escapeHtml(OFFICE_NAME)}</div>` +
     `</td></tr>`
   );
 }

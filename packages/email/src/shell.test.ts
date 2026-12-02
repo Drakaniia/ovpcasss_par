@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { OFFICE_NAME, SHELL_COLORS, SIGNATURE_LINES } from './identity';
+import {
+  EMAIL_SYSTEM_LABEL,
+  OFFICE_NAME,
+  PUBLIC_EMAIL_LOGO_URL,
+  SHELL_COLORS,
+  SIGNATURE_LINES,
+  logoUrl,
+} from './identity';
 import { renderShell } from './shell';
 
 const content = renderShell({
@@ -65,7 +72,7 @@ describe('renderShell', () => {
     expect(content.html).not.toContain('http://');
   });
 
-  it('puts the hosted logo at the left of the band and drops the repeated wordmark', () => {
+  it('places the logo on a white top band above the slim system bar without repeating the office name', () => {
     const withLogo = renderShell({
       subject: 'x',
       heading: 'h',
@@ -75,14 +82,25 @@ describe('renderShell', () => {
 
     expect(withLogo.html.match(/<img\b/g)).toHaveLength(1);
     expect(withLogo.html).toContain('src="https://par.example.edu/brand/ovpcasss-logo-email.png"');
+    expect(withLogo.html).toContain('width="270" height="90"');
     expect(withLogo.html).toContain('alt="OVPCASSS"');
-    expect(withLogo.html).toContain(OFFICE_NAME);
-    // The logo already spells the wordmark, so the band does not repeat it.
+    expect(withLogo.html).toContain(EMAIL_SYSTEM_LABEL);
+    // The logo already carries the office name; only the signature repeats it below.
+    expect(withLogo.html.indexOf(OFFICE_NAME)).toBeGreaterThan(withLogo.html.indexOf('<h1'));
     expect(withLogo.html).not.toContain('letter-spacing:2px');
     expect(content.html).toContain('letter-spacing:2px');
     // The logo is the only remote asset: still no stylesheet, style block, or CSS URL.
     expect(withLogo.html).not.toMatch(/<link|<style|@import|url\(/);
     expect(withLogo.text).not.toContain('.png');
+  });
+
+  it('resolves loopback origins to the public Worker logo URL', () => {
+    expect(logoUrl(undefined)).toBeUndefined();
+    expect(logoUrl('http://localhost:5173')).toBe(PUBLIC_EMAIL_LOGO_URL);
+    expect(logoUrl('http://127.0.0.1:8787/')).toBe(PUBLIC_EMAIL_LOGO_URL);
+    expect(logoUrl('https://par.example.edu/')).toBe(
+      'https://par.example.edu/brand/ovpcasss-logo-email.png',
+    );
   });
 
   it('has no exclamation marks in the copy', () => {
