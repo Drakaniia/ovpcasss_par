@@ -3,10 +3,12 @@ import {
   emailSenderInputSchema,
   emailSenderSchema,
   emailTestInputSchema,
+  privacyNoticeInputSchema,
   receiptSignatorySchema,
   type EmailSender,
   type EmailSenderResponse,
   type EmailTestResponse,
+  type PrivacyNotice,
   type ReceiptSignatory,
 } from '@par/shared';
 import { Hono } from 'hono';
@@ -18,6 +20,7 @@ import { recordAudit } from '../../lib/audit';
 import { consumeRateLimit } from '../../lib/rate-limit';
 import { requireSession } from '../../middleware/auth';
 import { requireRole } from '../../middleware/authorize';
+import { privacyNoticeFor } from './application/privacy-notice';
 import { receiptSignatoryFor } from './application/receipt-signatory';
 import { registerEmailTemplateRoutes } from './email-template-routes';
 
@@ -238,3 +241,60 @@ settingsRoutes.post('/email-sender/test', requireRole('ADMIN'), async (c) => {
 });
 
 registerEmailTemplateRoutes(settingsRoutes);
+
+settingsRoutes.get('/privacy-notice', async (c) => {
+  if (!c.get('userId')) {
+    return c.json({ error: { code: 'UNAUTHORIZED', message: 'Sign in to continue' } }, 401);
+  }
+
+  return c.json({ notice: await privacyNoticeFor(c.env) });
+});
+
+settingsRoutes.put('/privacy-notice', requireRole('ADMIN'), async (c) => {
+  const parsed = privacyNoticeInputSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json(
+      {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Check the highlighted fields',
+          details: parsed.error.issues,
+        },
+      },
+      400,
+    );
+  }
+
+  const viewer = c.get('userId');
+  if (!viewer) {
+    return c.json({ error: { code: 'UNAUTHORIZED', message: 'Sign in to continue' } }, 401);
+  }
+
+  const current = await privacyNoticeFor(c.env);
+  const version = parsed.data.requireReconsent ? current.version + 1 : current.version;
+  const now = new Date().toISOString();
+  const notice: PrivacyNotice = {
+    title: parsed.data.title,
+    body: parsed.data.body,
+    version,
+    updatedAt: now,
+  };
+
+  await createSettingsQueries(createDb(c.env.DB)).put({
+    key: 'privacy-notice',
+    value: notice,
+    now,
+    updatedByUserId: viewer,
+  });
+
+  await recordAudit(c, {
+    actorUserId: viewer,
+    actorRole: c.get('role'),
+    action: 'SETTINGS_UPDATED',
+    entityType: 'settings',
+    entityId: 'privacy-notice',
+    comment: `v${version}${parsed.data.requireReconsent ? ' (re-consent required)' : ''}`,
+  });
+
+  return c.json({ notice });
+});

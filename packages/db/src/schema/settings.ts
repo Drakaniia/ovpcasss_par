@@ -25,6 +25,7 @@ export const EMAIL_TEMPLATE_KEY_PREFIX = 'email-template:';
 export type SettingKey =
   | 'receipt-signatory'
   | 'email-sender'
+  | 'privacy-notice'
   | `${typeof EMAIL_TEMPLATE_KEY_PREFIX}${EmailKind}`;
 
 export type EmailTemplateSettingKey = `${typeof EMAIL_TEMPLATE_KEY_PREFIX}${EmailKind}`;

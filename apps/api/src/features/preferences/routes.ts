@@ -3,6 +3,7 @@ import { preferencesPatchSchema, preferencesSchema, type Preferences } from '@pa
 import { Hono, type Context } from 'hono';
 
 import type { AppEnv } from '../../env';
+import { recordAudit } from '../../lib/audit';
 import { requireSession } from '../../middleware/auth';
 
 /**
@@ -37,19 +38,38 @@ preferenceRoutes.put('/preferences', async (c) => {
   const user = await users.findById(userId);
   if (!user) return unauthorized(c);
 
-  const { tour, ...rest } = parsed.data;
-  const merged: Preferences = { ...readStored(user.preferences), ...rest };
+  const previous = readStored(user.preferences);
+  const { tour, privacyConsent, ...rest } = parsed.data;
+  const merged: Preferences = { ...previous, ...rest };
   if (tour === null) delete merged.tour;
   else if (tour) merged.tour = tour;
+
+  const now = new Date().toISOString();
+  const consentUpdated =
+    privacyConsent !== undefined &&
+    (previous.privacyConsent?.version !== privacyConsent.version ||
+      previous.privacyConsent?.at !== privacyConsent.at);
+  if (privacyConsent) {
+    merged.privacyConsent = consentUpdated
+      ? { version: privacyConsent.version, at: now }
+      : privacyConsent;
+  }
 
   const saved = preferencesSchema.safeParse(merged);
   if (!saved.success) return invalid(c);
 
-  await users.update(
-    user.id,
-    { preferences: JSON.stringify(saved.data) },
-    new Date().toISOString(),
-  );
+  await users.update(user.id, { preferences: JSON.stringify(saved.data) }, now);
+
+  if (consentUpdated && saved.data.privacyConsent) {
+    await recordAudit(c, {
+      actorUserId: user.id,
+      actorRole: c.get('role'),
+      action: 'PRIVACY_CONSENT_ACCEPTED',
+      entityType: 'user',
+      entityId: user.id,
+      comment: `v${saved.data.privacyConsent.version}`,
+    });
+  }
 
   return c.json({ preferences: saved.data });
 });

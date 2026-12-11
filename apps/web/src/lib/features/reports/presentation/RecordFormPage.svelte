@@ -1,16 +1,20 @@
 <script lang="ts">
-  import type { ReportDetail } from '@par/shared';
+  import type { PrivacyNotice, ReportDetail } from '@par/shared';
   import { Check, Plus } from '@lucide/svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
   import ErrorState from '$lib/components/ErrorState.svelte';
+  import { api } from '$lib/api/client';
+  import { ApiError } from '$lib/api/http';
+  import { preferencesState } from '$lib/features/preferences/application/preferences.svelte';
   import { loadSession } from '$lib/session/session.svelte';
   import { toast } from '$lib/toast/toast.svelte';
 
   import { wizardKeyAction, type WizardStep } from '../application/record-form';
   import { RecordFormState } from '../application/record-state.svelte';
+  import PrivacyConsentGate from './PrivacyConsentGate.svelte';
   import RecordFormWizard from './RecordFormWizard.svelte';
   import WizardSkeleton from './WizardSkeleton.svelte';
 
@@ -34,6 +38,15 @@
   let signedOut = $state(false);
   let leaveHref = $state<string | null>(null);
   let leaving = false;
+  let privacyNotice = $state<PrivacyNotice | null>(null);
+  let privacyLoadError = $state(false);
+  let privacySaving = $state(false);
+  let privacySaveError = $state<string | null>(null);
+
+  const needsPrivacyConsent = $derived(
+    privacyNotice !== null &&
+      preferencesState.value.privacyConsent?.version !== privacyNotice.version,
+  );
 
   beforeNavigate((navigation) => {
     if (leaving || !form.dirty || !navigation.to) return;
@@ -42,6 +55,8 @@
   });
 
   async function boot(): Promise<void> {
+    privacyLoadError = false;
+    privacySaveError = null;
     const account = await loadSession();
 
     if (!account) {
@@ -55,7 +70,39 @@
       return;
     }
 
-    await form.boot();
+    try {
+      const response = await api.settings.privacyNotice();
+      privacyNotice = response.notice;
+    } catch {
+      privacyLoadError = true;
+      return;
+    }
+
+    if (preferencesState.value.privacyConsent?.version === privacyNotice.version) {
+      await form.boot();
+    }
+  }
+
+  async function acceptPrivacyNotice(): Promise<void> {
+    if (!privacyNotice || privacySaving) return;
+
+    privacySaving = true;
+    privacySaveError = null;
+
+    try {
+      const { preferences } = await api.preferences.save({
+        privacyConsent: { version: privacyNotice.version, at: new Date().toISOString() },
+      });
+      preferencesState.value = preferences;
+      await form.boot();
+    } catch (error) {
+      privacySaveError =
+        error instanceof ApiError
+          ? error.message
+          : 'Your consent could not be saved. Check your connection and try again.';
+    } finally {
+      privacySaving = false;
+    }
   }
 
   onMount(() => {
@@ -142,13 +189,22 @@
     backHref="/"
     backLabel="Back to home"
   />
-{:else if form.auth === 'error'}
+{:else if privacyLoadError || form.auth === 'error'}
   <ErrorState
     title="We could not load the record form"
     description="The form options did not load. Try again, or return to the register."
     onretry={() => void boot()}
     backHref="/reports"
     backLabel="Back to reports"
+  />
+{:else if !privacyNotice}
+  <WizardSkeleton />
+{:else if needsPrivacyConsent}
+  <PrivacyConsentGate
+    notice={privacyNotice}
+    busy={privacySaving}
+    error={privacySaveError}
+    onaccept={acceptPrivacyNotice}
   />
 {:else if !form.ready}
   <WizardSkeleton />

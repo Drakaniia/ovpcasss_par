@@ -8,6 +8,7 @@
   import AccountSwitcher from '$lib/features/profile/presentation/AccountSwitcher.svelte';
   import EmailPreferences from '$lib/features/profile/presentation/EmailPreferences.svelte';
   import PasswordCard from '$lib/features/profile/presentation/PasswordCard.svelte';
+  import PrivacyNoticeCard from '$lib/features/profile/presentation/PrivacyNoticeCard.svelte';
   import ReceiptSignatoryCard from '$lib/features/profile/presentation/ReceiptSignatoryCard.svelte';
   import SignatureUpload from '$lib/features/profile/presentation/SignatureUpload.svelte';
   import UpdateCard from '$lib/features/updater/presentation/UpdateCard.svelte';
@@ -92,6 +93,7 @@
         <PasswordCard hasPassword={user.hasPassword ?? true} />
         {#if user.role === 'ADMIN'}
           <ReceiptSignatoryCard />
+          <PrivacyNoticeCard />
         {/if}
         <EmailPreferences />
         <UpdateCard />

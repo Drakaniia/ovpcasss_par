@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_PRIVACY_NOTICE,
   DEFAULT_RECEIPT_SIGNATORY,
   emailSenderInputSchema,
   emailSenderResponseSchema,
   emailSenderSchema,
   emailTestInputSchema,
   emailTestResponseSchema,
+  privacyNoticeInputSchema,
+  privacyNoticeResponseSchema,
+  privacyNoticeSchema,
   receiptSignatorySchema,
   receiptSignatoryResponseSchema,
 } from './settings';
@@ -114,5 +118,20 @@ describe('emailTestResponseSchema', () => {
     expect(emailTestResponseSchema.safeParse({ to: 'a@b.co', provider: 'smtp' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('privacyNoticeSchema', () => {
+  it('accepts the institutional default notice', () => {
+    expect(privacyNoticeSchema.parse(DEFAULT_PRIVACY_NOTICE)).toEqual(DEFAULT_PRIVACY_NOTICE);
+    expect(privacyNoticeResponseSchema.shape.notice).toBe(privacyNoticeSchema);
+  });
+
+  it('trims title and body and rejects empty values', () => {
+    expect(
+      privacyNoticeInputSchema.parse({ title: '  Notice  ', body: '  Body text  ', requireReconsent: true }),
+    ).toEqual({ title: 'Notice', body: 'Body text', requireReconsent: true });
+    expect(privacyNoticeInputSchema.safeParse({ title: '   ', body: 'Body' }).success).toBe(false);
+    expect(privacyNoticeInputSchema.safeParse({ title: 'Title', body: '' }).success).toBe(false);
   });
 });

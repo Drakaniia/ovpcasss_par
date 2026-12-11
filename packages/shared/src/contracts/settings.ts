@@ -93,3 +93,47 @@ export const emailTestResponseSchema = z.object({
   provider: z.enum(EMAIL_PROVIDER_KINDS),
 });
 export type EmailTestResponse = z.infer<typeof emailTestResponseSchema>;
+
+/**
+ * Data Privacy Act (RA 10173) notice shown before a user creates or edits a
+ * Post-Activity Report. Administrators may update the copy in Profile; bumping
+ * `version` (via `requireReconsent`) prompts every account to consent again.
+ */
+export const DEFAULT_PRIVACY_NOTICE = {
+  title: 'Data Privacy Act Notice and Consent',
+  body: [
+    'In accordance with Republic Act No. 10173 (Data Privacy Act of 2012), Benguet State University — Office of the Vice President for Campus Auxiliary Services and Student Services (OVPCASSS) informs you that the personal information you provide in this system—including your name, office or unit, contact details, and electronic signature—is collected and processed solely for recording, reviewing, approving, and archiving Post-Activity Reports.',
+    'Your personal data and signature are affixed to official reports and acknowledgment receipts, accessed only by authorized office personnel, and retained in accordance with university records policies.',
+    'By proceeding, you confirm that you have read this notice and freely consent to the collection, processing, and use of your personal information and signature for the purposes stated above.',
+  ].join('\n\n'),
+  version: 1,
+  updatedAt: null,
+} as const;
+
+export const privacyNoticeSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Enter a notice title.')
+    .max(150, 'Keep the title under 150 characters.'),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Enter the privacy notice text.')
+    .max(8000, 'Keep the notice under 8,000 characters.'),
+  version: z.number().int().positive(),
+  updatedAt: z.string().nullable(),
+});
+export type PrivacyNotice = z.infer<typeof privacyNoticeSchema>;
+
+export const privacyNoticeInputSchema = z.object({
+  title: privacyNoticeSchema.shape.title,
+  body: privacyNoticeSchema.shape.body,
+  requireReconsent: z.boolean().optional(),
+});
+export type PrivacyNoticeInput = z.infer<typeof privacyNoticeInputSchema>;
+
+export const privacyNoticeResponseSchema = z.object({
+  notice: privacyNoticeSchema,
+});
+export type PrivacyNoticeResponse = z.infer<typeof privacyNoticeResponseSchema>;

@@ -43,6 +43,8 @@ import type {
   Preferences,
   PreferencesPatch,
   PresignRequest,
+  PrivacyNoticeInput,
+  PrivacyNoticeResponse,
   PresignResponse,
   ReferenceEntityKey,
   ReferenceInputMap,
@@ -282,6 +284,12 @@ export const api = {
     receiptSignatory: () => apiFetch<ReceiptSignatoryResponse>('/settings/receipt-signatory'),
     saveReceiptSignatory: (input: ReceiptSignatory) =>
       apiFetch<ReceiptSignatoryResponse>('/settings/receipt-signatory', {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
+    privacyNotice: () => apiFetch<PrivacyNoticeResponse>('/settings/privacy-notice'),
+    savePrivacyNotice: (input: PrivacyNoticeInput) =>
+      apiFetch<PrivacyNoticeResponse>('/settings/privacy-notice', {
         method: 'PUT',
         body: JSON.stringify(input),
       }),

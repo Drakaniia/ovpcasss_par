@@ -13,6 +13,11 @@ export const tourRecordSchema = z.object({
   at: z.string(),
 });
 
+export const privacyConsentRecordSchema = z.object({
+  version: z.number().int().positive(),
+  at: z.string(),
+});
+
 /** How many removed locations one account may remember. */
 export const HIDDEN_LOCATIONS_LIMIT = 100;
 
@@ -39,6 +44,7 @@ export const preferencesSchema = z.object({
   zoom: z.number().min(0.5).max(2).optional(),
   updater: z.object({ autoCheck: z.boolean(), autoInstall: z.boolean() }).optional(),
   tour: tourRecordSchema.optional(),
+  privacyConsent: privacyConsentRecordSchema.optional(),
   hiddenLocations: hiddenLocationsSchema.optional(),
   rememberedAccounts: rememberedAccountsSchema.optional(),
 });
@@ -51,6 +57,7 @@ export const preferencesPatchSchema = z.object({
   zoom: z.number().min(0.5).max(2).optional(),
   updater: z.object({ autoCheck: z.boolean(), autoInstall: z.boolean() }).optional(),
   tour: tourRecordSchema.nullable().optional(),
+  privacyConsent: privacyConsentRecordSchema.optional(),
   hiddenLocations: hiddenLocationsSchema.optional(),
   rememberedAccounts: rememberedAccountsSchema.optional(),
 });
@@ -58,5 +65,6 @@ export const preferencesPatchSchema = z.object({
 export const preferencesResponseSchema = z.object({ preferences: preferencesSchema });
 
 export type TourRecord = z.infer<typeof tourRecordSchema>;
+export type PrivacyConsentRecord = z.infer<typeof privacyConsentRecordSchema>;
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type PreferencesPatch = z.infer<typeof preferencesPatchSchema>;
